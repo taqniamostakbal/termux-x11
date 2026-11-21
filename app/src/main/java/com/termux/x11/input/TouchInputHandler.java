@@ -355,7 +355,20 @@ public class TouchInputHandler {
                     && event.getActionMasked() == MotionEvent.ACTION_MOVE
                     && event.getPointerCount() == 1
                     && !mSuppressCursorMovement) {
+                // Slice 18: a swipe is a drag. The long-press (500 ms) never fires for a
+                // moving finger (TapGestureDetector cancels it past touch slop), so a
+                // normal swipe sent no press and the layer drag never started (proven by
+                // the slow-swipe probe: press at 500 ms, then Button1Mask motions, window
+                // moved exactly). Start the drag on first movement instead: position the
+                // cursor at the finger, then press button 1 (onPressAndHold tracks it, so
+                // ACTION_UP releases it through onMotionEvent). If the long-press fired
+                // first, mIsDragging is already true and the press is skipped, so exactly
+                // one press happens in every case. Taps are unaffected (no ACTION_MOVE).
                 moveCursorToScreenPoint(event.getX(), event.getY());
+                if (!mIsDragging) {
+                    if (mInputStrategy.onPressAndHold(InputStub.BUTTON_LEFT, false))
+                        mIsDragging = true;
+                }
             }
 
             // Mudif p58: raw drag path for TRACKPAD. Same slop problem as
